@@ -93,6 +93,7 @@ modules:
         - input-remapper-gtk
         - plasma-settings
         - sunshine
+        - systemd-oomd-defaults # in conflitto con cachyos-settings (stesso file 10-oomd-per-slice-defaults.conf): cachyos-settings porta i suoi valori per systemd-oomd
     #    - tuned => NON più rimosso: si usa tuned-ppd, vedi sezione T
     #    - tuned-ppd
         - zram-generator-defaults
