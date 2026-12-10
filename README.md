@@ -1,43 +1,113 @@
-# Moissanite &nbsp; [![bluebuild build badge](https://github.com/cavaleriomar/chiyuki/actions/workflows/build.yml/badge.svg)](https://github.com/cavaleriomar/chiyuki/actions/workflows/build.yml)
+# Moissanite &nbsp; [![bluebuild build badge](https://github.com/Kasull-454/Moissanite-Linux/actions/workflows/build.yml/badge.svg)](https://github.com/Kasull-454/Moissanite-Linux/actions/workflows/build.yml)
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on this template.
+Moissanite è un desktop Linux **immutabile** basato su [Aurora](https://getaurora.dev/) (KDE Plasma, Fedora Atomic), costruito con [BlueBuild](https://blue-build.org/). Uso personale, per test e lavoro.
 
-After setup, it is recommended you update this README to describe your custom image.
+Versione attuale: **45/03 "Coyote"** (base Fedora 45).
 
-## Installation
+## Immagini
 
-> [!WARNING]  
-> [This is an experimental feature](https://www.fedoraproject.org/wiki/Changes/OstreeNativeContainerStable), try at your own discretion.
+| Immagine | Recipe | Contenuto |
+|---|---|---|
+| `ghcr.io/kasull-454/moissanite-os` | [`recipe-j58.yml`](recipes/recipe-j58.yml) | Immagine principale: la base comune |
+| `ghcr.io/kasull-454/moissanite-chiyuki` | [`recipe-chiyuki.yml`](recipes/recipe-chiyuki.yml) | Moissanite OS + Caelestia e aggiunte personali |
+| `ghcr.io/kasull-454/moissanite-kaname` | [`recipe-kaname.yml`](recipes/recipe-kaname.yml) | Moissanite OS + Caelestia e aggiunte personali |
 
-To rebase an existing atomic Fedora installation to the latest build:
+Chiyuki e Kaname sono costruite **sopra** `moissanite-os`: ereditano tutto e aggiungono solo le loro parti. Una modifica a `recipe-j58.yml` arriva quindi a tutte e tre le immagini.
 
-- First rebase to the unsigned image, to get the proper signing keys and policies installed:
-  ```
-  rpm-ostree rebase ostree-unverified-registry:ghcr.io/kasull-454/chiyuki:latest
-  ```
-- Reboot to complete the rebase:
-  ```
-  systemctl reboot
-  ```
-- Then rebase to the signed image, like so:
-  ```
-  rpm-ostree rebase ostree-image-signed:docker://ghcr.io/kasull-454/chiyuki:latest
-  ```
-- Reboot again to complete the installation
-  ```
-  systemctl reboot
-  ```
+### Moissanite OS (base)
 
-The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
+- **Kernel CachyOS** al posto di quello Fedora, con `cachyos-settings`, ananicy-cpp e gli scheduler [sched-ext](https://github.com/sched-ext/scx) (`scx-scheds`, `scx-manager`, `scxctl`)
+- **Gestione energetica** con `tuned` + `tuned-ppd` (TLP rimosso); `falcond` per i profili di gioco; `lact`, CoolerControl, `ryzenadj`
+- **Effetti KWin** [Glass](https://github.com/4v3ngR/kwin-effects-glass) e [Better Blur DX](https://github.com/xarblu/kwin-effects-better-blur-dx), **compilati durante la build** contro il KWin dell'immagine (sempre allineati, niente COPR in ritardo)
+- **Plasmoidi** extra (desktop widget, GameModer, Tailscale, Wallpaper Effects) e tinta GTK4 [adw-tint-kde](https://github.com/n3thshan/adw-tint-kde)
+- **Virtualizzazione**: libvirt/QEMU con virt-manager, Podman, [WinBoat](https://github.com/TibixDev/winboat)
+- **Driver XP-Pen** per Artist 15.6 Pro V2: a ogni build viene scaricata e installata l'ultima versione dal sito ufficiale ([`xppen-latest.sh`](files/scripts/xppen-latest.sh))
+- **App e strumenti**: Floorp, LibreOffice, Kdenlive, gaze, irori, starship, fish, Oh My Zsh, Syncthing, topgrade, Rust/Cargo, pipx
+- **Flatpak di sistema**: EasyFlatpak (al posto di Bazaar), LocalSend, Gear Lever, Fedora Media Writer, Kontainer e altri
+
+### Chiyuki e Kaname (varianti)
+
+- **[Caelestia](https://github.com/ladybug-me/caelestia-kde)** per KDE, compilato dal tag fissato nel recipe (non attivo di default: si attiva con `caelestia install` al primo avvio)
+- Tema **[KDE-Windows-Modern](https://github.com/Jeysef/KDE-Windows-Modern)** installato ma non applicato
+- Plasmoide **kstats**
+- **NextDNS**: si configura una volta con `sudo moissanite-nextdns-setup`
+
+## Canali di aggiornamento
+
+| Canale | Tag | Quando | Per chi |
+|---|---|---|---|
+| **testing** (beta) | `:testing` | costruito ogni **domenica notte** | VM di prova |
+| **stable** | `:latest` | promosso ogni **venerdì** | PC in uso |
+
+Il venerdì **non** viene ricostruito nulla: le immagini `testing` provate durante la settimana vengono copiate così come sono su `latest` ([`promote.yml`](.github/workflows/promote.yml)).
+
+Un push su `main` non pubblica nulla da solo: le novità entrano nel giro della domenica successiva. Da *Actions* si può comunque lanciare una build a mano.
+
+Per **bloccare la promozione** del venerdì (se in VM qualcosa non va):
+
+```bash
+gh variable set HOLD_STABLE --body true -R Kasull-454/Moissanite-Linux
+```
+
+e `--body false` per sbloccarla.
+
+## Installazione
+
+Da un sistema Fedora Atomic o uBlue già installato (es. Aurora). Sostituisci `moissanite-os` con `moissanite-chiyuki` o `moissanite-kaname` per le varianti, e `latest` con `testing` per il canale beta.
+
+1. Primo passaggio all'immagine non firmata, per installare chiavi e regole di firma:
+   ```bash
+   rpm-ostree rebase ostree-unverified-registry:ghcr.io/kasull-454/moissanite-os:latest
+   ```
+2. Riavvia:
+   ```bash
+   systemctl reboot
+   ```
+3. Passa all'immagine firmata:
+   ```bash
+   rpm-ostree rebase ostree-image-signed:docker://ghcr.io/kasull-454/moissanite-os:latest
+   ```
+4. Riavvia di nuovo:
+   ```bash
+   systemctl reboot
+   ```
+
+Da lì il sistema si aggiorna da solo seguendo il tag scelto.
+
+### Tornare indietro
+
+Gli aggiornamenti si applicano al riavvio e la versione precedente resta selezionabile all'avvio. Da terminale:
+
+```bash
+rpm-ostree rollback
+```
+
+Per tenere una versione che funziona anche dopo altri aggiornamenti:
+
+```bash
+sudo ostree admin pin 0
+```
 
 ## ISO
 
-If build on Fedora Atomic, you can generate an offline ISO with the instructions available [here](https://blue-build.org/how-to/generate-iso/#_top). These ISOs cannot unfortunately be distributed on GitHub for free due to large sizes, so for public projects something else has to be used for hosting.
+Da *Actions → Build ISO → Run workflow* si sceglie immagine (`moissanite-os`, `moissanite-chiyuki`, `moissanite-kaname`) e canale (`latest` o `testing`). La ISO viene caricata come artifact del workflow.
 
-## Verification
+Per la VM di prova basta una ISO `testing` installata una volta: poi si aggiorna da sola.
 
-These images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign). You can verify the signature by downloading the `cosign.pub` file from this repo and running the following command:
+## Struttura del repo
+
+```
+recipes/          recipe-j58.yml (base), recipe-chiyuki.yml, recipe-kaname.yml
+files/system/     file copiati nella root dell'immagine
+files/scripts/    script usati nei recipe (es. driver XP-Pen)
+files/dnf/        file .repo locali (Gundu Labs, WinBoat fissato su Fedora 44)
+.github/workflows build.yml (testing), promote.yml (stable), Build ISO.yml
+```
+
+## Verifica della firma
+
+Le immagini sono firmate con [cosign](https://github.com/sigstore/cosign). Con il file `cosign.pub` di questo repo:
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/cavaleriomar/chiyuki
+cosign verify --key cosign.pub ghcr.io/kasull-454/moissanite-os
 ```
