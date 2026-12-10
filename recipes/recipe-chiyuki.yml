@@ -1,0 +1,318 @@
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# ═══════════════════════════════════════════════════════════════
+# MOISSANITE CHIYUKI — variante personale (per me)
+# ═══════════════════════════════════════════════════════════════
+# Costruita SOPRA Moissanite OS (recipe-j58.yml): eredita già pronti kernel
+# CachyOS, libvirt, effetti KWin, plasmoidi, Flatpak, systemd e initramfs.
+# Qui stanno SOLO le aggiunte della variante. Tutto ciò che va in tutte e tre
+# le immagini si modifica in recipe-j58.yml, non qui.
+#
+# ORDINE DELLE BUILD: moissanite-os deve essere già pubblicata su GHCR prima
+# che parta questa build (altrimenti si costruisce sopra la versione precedente).
+#
+# Aggiunte rispetto a j58:
+#  1) os-release della variante
+#  2) repo NextDNS + 5 COPR per Caelestia (quickshell, app2unit, libcava,
+#     wl-clip-persist, gpu-screen-recorder) e pacchetto nextdns
+#  3) plasmoide kstats
+#  4) KDE-Windows-Modern (solo disponibile, non applicato)
+#  5) Caelestia (build dal tag pinnato, installazione di sistema)
+#  6) comando moissanite-nextdns-setup
+#  7) correzioni post-rollout (Bazaar, falcond-gui)
+# NON abilita caelestia-shell.service: lo fa `caelestia install` al primo avvio.
+#
+# Versione completa precedente (non a strati): archivio/recipe-chiyuki.completo.yml
+name: moissanite-chiyuki
+description: Moissanite OS, variante Chiyuki.
+base-image: ghcr.io/kasull-454/moissanite-os
+image-version: latest
+
+modules:
+
+  # ───────────────────────────────────────────────
+  # ─ OS RELEASE ──────────────────────────────────
+  # ───────────────────────────────────────────────
+  - type: os-release
+    properties:
+      NAME: "Moissanite Chiyuki"
+      PRETTY_NAME: "Moissanite Chiyuki (AuroraOS)"
+      VARIANT: "Chiyuki"
+      VARIANT_ID: "chiyuki"
+      ID: "moissanite"
+      ID_LIKE: "fedora"
+      VERSION_ID: "44/01"
+      VERSION_CODENAME: "Baraggan" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, ...)
+      DEFAULT_HOSTNAME: "moissanite-chiyuki"
+      HOME_URL: "https://github.com/Kasull-454/Moissanite-Linux"
+      SUPPORT_URL: "https://github.com/Kasull-454/Moissanite-Linux/issues"
+      BUG_REPORT_URL: "https://github.com/Kasull-454/Moissanite-Linux/issues"
+
+  # ───────────────────────────────────────────────
+  # ─ REPO | COPR | PACCHETTI (solo aggiunte) ─────
+  # ───────────────────────────────────────────────
+  # I repo e i pacchetti di j58 sono già nell'immagine di base.
+  - type: dnf
+    repos:
+      files:
+        - https://repo.nextdns.io/nextdns.repo
+        - https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/repo/fedora-44/errornointernet-quickshell-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/celestelove/app2unit/repo/fedora-44/celestelove-app2unit-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/celestelove/libcava/repo/fedora-44/celestelove-libcava-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/leloubil/wl-clip-persist/repo/fedora-44/leloubil-wl-clip-persist-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/repo/fedora-44/brycensranch-gpu-screen-recorder-git-fedora-44.repo
+    #    - https://copr.fedorainfracloud.org/coprs/isac322/krema/repo/fedora-44/isac322-krema-fedora-44.repo => il dock lo fa Caelestia
+    install:
+      skip-unavailable: true
+      install-weak-deps: false
+      packages:
+        - nextdns # client DNS-over-HTTPS di NextDNS; si configura al primo avvio con "moissanite-nextdns-setup"
+    #    - krema => sostituito dal dock di Caelestia
+
+  # ───────────────────────────────────────────────
+  # ─ PLASMOIDE KSTATS ────────────────────────────
+  # ───────────────────────────────────────────────
+  # Gli altri plasmoidi extra sono già in j58. -g = installazione di sistema.
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -euo pipefail && \
+            git clone --depth=1 https://github.com/oowl/kstats /tmp/kstats && \
+            kpackagetool6 -g -t Plasma/Applet -i /tmp/kstats && \
+            rm -rf /tmp/kstats
+
+  # ───────────────────────────────────────────────
+  # ─ KDE-WINDOWS-MODERN (Jeysef) — SOLO DISPONIBILE ─
+  # ───────────────────────────────────────────────
+  # Installa nell'immagine i componenti del tema Windows 11 (github.com/Jeysef/KDE-Windows-Modern,
+  # GPL-3.0) SENZA applicare nulla: niente reset del layout, niente cambio di tema.
+  # Si usano dal desktop: Impostazioni > Aspetto > Tema globale; "Aggiungi pannello" >
+  # Windows Modern Panel; widget "Aggiungi widget".
+  # Non si esegue install.sh: da root usa pkexec, riavvia plasmashell e applica il tema.
+  # Si replicano i suoi percorsi di installazione (scripts/install-lib.sh, UID=0):
+  #   QML puro -> /usr/share/plasma/plasmoids/   | temi -> /usr/share/...
+  #   C++ (systray) -> solo il .so in /usr/lib64/qt6/plugins/plasma/applets/ (come dev.sh)
+  # Incluse anche "themes" (Aurorae, colori, Kvantum, desktoptheme, sfondi) e "icons":
+  # il tema globale le richiama, senza sarebbe incompleto.
+  # Esclusi: sessionlock (scrive nella home), greeter (sostituisce il login manager).
+  # Commit fissato per build ripetibili: per aggiornare cambia WM_COMMIT.
+  #
+  # ICONTASKS (taskbar C++) DISATTIVATO: il fork usa lo STESSO id del Task Manager di serie
+  # (org.kde.plasma.icontasks) e lo script originale cancella il pacchetto stock. Non
+  # sarebbe "disponibile": sostituirebbe la taskbar per tutti i layout. Per attivarlo
+  # togli il "#" alle righe marcate ICONTASKS.
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -euo pipefail && \
+            WM_COMMIT=7ef6bfe99a472f2fc7fa473383eda50f411a8840 && \
+            DEPS="gcc-c++ cmake extra-cmake-modules git qt6-qtbase-devel qt6-qtdeclarative-devel \
+                  kf6-kpackage-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
+                  kf6-kwindowsystem-devel kf6-kio-devel kf6-kiconthemes-devel kf6-kitemmodels-devel \
+                  kf6-kservice-devel kf6-kxmlgui-devel kf6-kjobwidgets-devel kf6-kcmutils-devel \
+                  libplasma-devel plasma-workspace-devel plasma-workspace-libs" && \
+            NEW="" && for p in $DEPS; do rpm -q --quiet "$p" || NEW="$NEW $p"; done && \
+            dnf5 -y install $NEW && \
+            git clone https://github.com/Jeysef/KDE-Windows-Modern /tmp/wm && \
+            git -C /tmp/wm checkout "$WM_COMMIT" && \
+            install -d /usr/share/plasma/plasmoids /usr/share/plasma/look-and-feel \
+                       /usr/share/plasma/layout-templates /usr/share/plasma/desktoptheme \
+                       /usr/share/aurorae/themes /usr/share/color-schemes /usr/share/Kvantum \
+                       /usr/share/wallpapers /usr/share/icons && \
+            cp -r /tmp/wm/plasma/applets/org.kde.windowsmodern.showdesktop \
+                  /tmp/wm/plasma/applets/org.kde.windowsmodern.startmenu \
+                  /tmp/wm/plasma/applets/org.kde.windowsmodern.digitalclock \
+                  /usr/share/plasma/plasmoids/ && \
+            cp -r /tmp/wm/plasma/look-and-feel/org.kde.windowsmodern.dark \
+                  /tmp/wm/plasma/look-and-feel/org.kde.windowsmodern.light \
+                  /usr/share/plasma/look-and-feel/ && \
+            cp -r /tmp/wm/plasma/layout-templates/org.kde.windowsmodern.panel /usr/share/plasma/layout-templates/ && \
+            cp -r /tmp/wm/plasma/desktoptheme/* /usr/share/plasma/desktoptheme/ && \
+            cp -r /tmp/wm/aurorae/* /usr/share/aurorae/themes/ && \
+            cp /tmp/wm/color-schemes/*.colors /usr/share/color-schemes/ && \
+            cp -r /tmp/wm/Kvantum/* /usr/share/Kvantum/ && \
+            cp -r /tmp/wm/wallpaper/* /usr/share/wallpapers/ && \
+            cp -r /tmp/wm/icons/windows-modern /usr/share/icons/ && \
+            cmake -S /tmp/wm/plasma/applets/org.kde.windowsmodern.systemtray -B /tmp/wm-systray -DCMAKE_BUILD_TYPE=Release && \
+            cmake --build /tmp/wm-systray --parallel "$(nproc)" && \
+            install -D -m 0755 /tmp/wm-systray/lib/plasma/applets/org.kde.windowsmodern.systemtray.so \
+                  /usr/lib64/qt6/plugins/plasma/applets/org.kde.windowsmodern.systemtray.so && \
+            gtk-update-icon-cache -f /usr/share/icons/windows-modern || true && \
+            rm -rf /tmp/wm /tmp/wm-systray && \
+            { [ -z "$NEW" ] || dnf5 -y remove --noautoremove $NEW; } && \
+            dnf5 -y clean all
+        # ICONTASKS (disattivato, vedi nota sopra). Dipendenze extra non verificate:
+        #   plasma-activities-devel plasma-activities-stats-devel libksysguard-devel kf6-knotifications-devel
+        #   ...build in /tmp/wm/plasma/applets/org.kde.windowsmodern.icontasks, poi:
+        #   install -D -m 0755 .../lib/plasma/applets/org.kde.plasma.icontasks.so /usr/lib64/qt6/plugins/plasma/applets/
+        #   rm -rf /usr/share/plasma/plasmoids/org.kde.plasma.icontasks
+
+  # ───────────────────────────────────────────────
+  # ─ CAELESTIA (ladybug-me/caelestia-kde) ────────
+  # ───────────────────────────────────────────────
+  # Build di sistema dal tag pinnato (CAELESTIA_TAG nell'ultimo blocco).
+  # Note e rischi: vedi in fondo a caelestia-module.yml.
+
+  # ─ Caelestia: runtime + dipendenze di build ──────────────────
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -euo pipefail && \
+            dnf5 -y install quickshell-git app2unit libcava-devel && \
+            dnf5 -y install --skip-unavailable \
+              wl-clipboard cliphist wl-clip-persist inotify-tools trash-cli jq \
+              aubio lm_sensors libqalculate libsecret ksshaskpass avahi \
+              fuzzel swappy ddcutil ImageMagick tesseract tesseract-langpack-eng \
+              spectacle gpu-screen-recorder slurp grim brightnessctl \
+              xdg-utils sassc bat ripgrep xdg-user-dirs eza fastfetch \
+              adw-gtk3-theme google-rubik-fonts google-noto-sans-fonts \
+              google-noto-sans-cjk-ttc-fonts google-noto-emoji-fonts && \
+            for p in quickshell-git app2unit libcava-devel; do rpm -q "$p"; done
+
+  # ─ matugen >= 4.2 (richiesto da upstream, scripts/lib/matugen.sh) ─
+  # Stessa via di Baraggan (cargo, versione pinnata). Se l'hai già in un altro
+  # modulo, togli questo.
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -euo pipefail && \
+            CARGO_HOME=/tmp/cargo-home CARGO_TARGET_DIR=/tmp/cargo-target \
+              cargo install matugen --version 4.2.0 --locked --root /usr && \
+            rm -rf /tmp/cargo-home /tmp/cargo-target && \
+            matugen --version
+
+  # ─ Font Material Symbols (upstream lo scarica in ~/.local/share/fonts) ─
+  # URL su "master": non riproducibile. Per pinnare, sostituisci con un commit.
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -euo pipefail && \
+            install -d /usr/share/fonts/material-symbols && \
+            curl -fL "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" \
+              -o /usr/share/fonts/material-symbols/MaterialSymbolsRounded.ttf && \
+            fc-cache -f
+
+  # ─ Build e installazione (replica build()/package() del PKGBUILD) ─
+  # kwin-devel è quello dell'immagine: l'effetto workspace-tracker si lega
+  # all'ABI di KWin, quindi viene compilato contro la stessa versione che
+  # finisce nell'immagine (il vantaggio dell'aggiornamento atomico).
+  # Per aggiornare Caelestia cambia solo CAELESTIA_TAG.
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -euo pipefail && \
+            CAELESTIA_TAG=v2.6.1 && \
+            BUILD_DEPS="cmake ninja-build ccache extra-cmake-modules git \
+                qt6-qttools-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
+                qt6-qtwayland-devel qt6-qtsvg-devel qt6-qtshadertools-devel \
+                qt6-qtmultimedia-devel qt6-qt5compat-devel \
+                kf6-kglobalaccel-devel kf6-kwindowsystem-devel kf6-kguiaddons-devel \
+                kf6-kcoreaddons-devel kf6-kconfig-devel kf6-networkmanager-qt-devel \
+                kwin-devel kpipewire-devel aubio-devel lm_sensors-devel pipewire-devel \
+                pulseaudio-qt-qt6-devel pulseaudio-libs-devel fftw-devel \
+                libepoxy-devel libdrm-devel libqalculate-devel vulkan-headers \
+                libX11-devel protobuf-devel protobuf-compiler openssl-devel" && \
+            NEW="" && for p in $BUILD_DEPS; do rpm -q --quiet "$p" || NEW="$NEW $p"; done && \
+            dnf5 -y install $NEW && \
+            git clone --depth 1 --branch "$CAELESTIA_TAG" --recurse-submodules --shallow-submodules \
+                https://github.com/ladybug-me/caelestia-kde /tmp/caelestia && \
+            for sub in src/dots src/yet-another-monochrome-icon-set; do \
+                [ -n "$(ls -A /tmp/caelestia/$sub)" ] || { echo "submodule $sub vuoto"; exit 1; }; \
+            done && \
+            cd /tmp/caelestia && \
+            cmake -B build -S shell -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_INSTALL_PREFIX=/ \
+                -DVERSION="${CAELESTIA_TAG#v}" \
+                -DINSTALL_DATADIR=usr/share/caelestia \
+                -DCAELESTIA_PACKAGE=ON \
+                -DREQUIRE_CAVA=ON \
+                -DDISTRIBUTOR="Moissanite" && \
+            cmake --build build && \
+            cmake -B effect-build -S shell/kwin-effects/workspace-tracker -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr && \
+            cmake --build effect-build && \
+            cmake --install build && \
+            cmake --install effect-build && \
+            install -d /etc/sddm.conf.d /usr/lib/udev/rules.d && \
+            printf '[General]\nGreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1\n\n[Theme]\nCurrent=caelestia\n' \
+                > /etc/sddm.conf.d/zz-caelestia.conf && \
+            echo 'KERNEL=="uinput", MODE="0600", OPTIONS+="static_node=uinput", TAG+="uaccess"' \
+                > /usr/lib/udev/rules.d/70-uinput.rules && \
+            install -Dm755 packaging/aur/caelestia-kde/caelestia-autostart /usr/bin/caelestia-autostart && \
+            install -Dm644 packaging/aur/caelestia-kde/caelestia-shell.service /usr/lib/systemd/user/caelestia-shell.service && \
+            install -Dm644 LICENSE /usr/share/licenses/caelestia-kde/LICENSE && \
+            for f in /etc/xdg/quickshell/caelestia/shell.qml /usr/bin/caelestia \
+                     /usr/bin/caelestia-autostart /usr/bin/quickshell \
+                     /usr/share/plasma/shells/caelestia.desktop \
+                     /usr/share/sddm/themes/caelestia \
+                     /usr/lib/systemd/user/caelestia-shell.service; do \
+                [ -e "$f" ] || { echo "MANCA dopo il build: $f"; exit 1; }; \
+            done && \
+            cd / && rm -rf /tmp/caelestia && \
+            { [ -z "$NEW" ] || dnf5 -y remove --noautoremove $NEW; } && \
+            dnf5 -y clean all
+
+  # ───────────────────────────────────────────────
+  # ─ NEXTDNS: comando di configurazione ──────────
+  # ───────────────────────────────────────────────
+  # Il binario "nextdns" è già nell'immagine (pacchetto sopra). Manca solo l'ID del profilo,
+  # che è personale e NON va messo in un repo pubblico: lo si inserisce una volta sola
+  # al primo avvio con   sudo moissanite-nextdns-setup   (chiede l'ID, poi esegue
+  # "nextdns install -profile ID -report-client-info -auto-activate").
+  # Non c'è un nextdns.service abilitato in systemd: senza profilo non avrebbe nulla da fare.
+  - type: script
+    snippets:
+      - |
+        cat > /usr/bin/moissanite-nextdns-setup <<'EOF'
+        #!/usr/bin/env bash
+        set -euo pipefail
+        if [ "$(id -u)" -ne 0 ]; then
+          echo "Eseguimi con sudo: sudo moissanite-nextdns-setup [ID_PROFILO]" >&2
+          exit 1
+        fi
+        ID="${1:-}"
+        if [ -z "$ID" ]; then
+          read -rp "ID profilo NextDNS (6 caratteri, da my.nextdns.io): " ID
+        fi
+        nextdns install -profile "$ID" -report-client-info -auto-activate
+        nextdns status
+        EOF
+        chmod 0755 /usr/bin/moissanite-nextdns-setup
+
+  # ───────────────────────────────────────────────
+  # ─ CORREZIONI POST-ROLLOUT (11/10) ─────────────
+  # ───────────────────────────────────────────────
+  # 1) BAZAAR AL POSTO DI EASYFLATPAK. Aurora installa Bazaar con un file "preinstall" di Flatpak
+  #    (/usr/share/flatpak/preinstall.d/bazaar.preinstall, verificato nel repo ublue-os/aurora):
+  #    a ogni avvio Flatpak lo reinstalla, quindi "remove: io.github.kolunmi.Bazaar" in
+  #    default-flatpaks (che gira una volta sola) non basta. Togliendo il file, Flatpak non lo
+  #    reinstalla più (Aurora stessa avverte che senza quel file Bazaar viene rimosso dai sistemi).
+  # 2) FALCOND-GUI "Failed to add user to group: chown ... File system in sola lettura".
+  #    I profili utente di falcond stanno in /usr/share/falcond/profiles/user (da README di falcond),
+  #    ma /usr è di sola lettura: nessun permesso può renderlo scrivibile. Quella cartella diventa
+  #    un link a /var/lib/falcond/user-profiles (scrivibile; il demone gira come root e la legge
+  #    uguale). tmpfiles.d la crea a ogni avvio con gruppo falcond e permessi 2775; sysusers.d
+  #    crea il gruppo "falcond" in /etc/group (su un sistema già installato i gruppi nuovi
+  #    dell'immagine altrimenti non compaiono).
+  #    NON verificato: il sorgente di falcond-gui non era raggiungibile, quindi non so quali
+  #    comandi esegua esattamente il bottone. Se dà ancora errore, incolla il testo.
+  - type: script
+    snippets:
+      - |
+        rm -f /usr/share/flatpak/preinstall.d/bazaar.preinstall
+        rm -rf /usr/share/falcond/profiles/user
+        ln -s /var/lib/falcond/user-profiles /usr/share/falcond/profiles/user
+        printf 'g falcond -\n' > /usr/lib/sysusers.d/moissanite-falcond.conf
+        printf 'd /var/lib/falcond/user-profiles 2775 root falcond -\n' > /usr/lib/tmpfiles.d/moissanite-falcond.conf
+
+  # ───────────────────────────────────────────────
+  # ─ PULIZIA CACHE DNF ───────────────────────────
+  # ───────────────────────────────────────────────
+  - type: script
+    snippets:
+      - |
+        dnf5 -y clean all
+
+# ─ FINE: firma ───────────────────────────────────
+# Niente initramfs: il kernel non cambia rispetto a j58, che lo ha già rigenerato.
+  - type: signing

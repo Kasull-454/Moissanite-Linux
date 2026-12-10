@@ -15,21 +15,44 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
-  bluebuild:
-    name: Build Custom Image
+  # 1) Immagine base: moissanite-os (recipe-j58.yml)
+  base:
+    name: Build Moissanite OS (j58)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Build Custom Image
+        uses: blue-build/github-action@v1.11
+        with:
+          recipe: recipe-j58.yml
+          push: true
+          registry_username: Kasull-454
+          registry: ghcr.io
+          registry_namespace: Kasull-454
+          cosign_private_key: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          registry_token: ${{ github.token }}
+          pr_event_number: ${{ github.event.number }}
+          maximize_build_space: true
+
+  # 2) Varianti costruite SOPRA moissanite-os: partono solo dopo che la base è pubblicata
+  variants:
+    name: Build ${{ matrix.recipe }}
+    needs: base
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       id-token: write
     strategy:
-      fail-fast: false # stop GH from cancelling all matrix builds if one fails
+      fail-fast: false # se una variante fallisce, l'altra continua
       matrix:
         recipe:
-          # !! Add your recipes here
-          - recipe.yml
+          - recipe-chiyuki.yml
+          - recipe-kaname.yml
     steps:
-      # the build is fully handled by the reusable github action
       - name: Build Custom Image
         uses: blue-build/github-action@v1.11
         with:
@@ -41,6 +64,4 @@ jobs:
           cosign_private_key: ${{ secrets.COSIGN_PRIVATE_KEY }}
           registry_token: ${{ github.token }}
           pr_event_number: ${{ github.event.number }}
-
-          # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true

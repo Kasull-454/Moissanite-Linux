@@ -6,6 +6,15 @@ name: Build ISO
 
 on:
   workflow_dispatch: # si lancia a mano da GitHub > Actions > Build ISO > Run workflow
+    inputs:
+      image:
+        description: "Immagine da cui creare la ISO"
+        type: choice
+        default: moissanite-os
+        options:
+          - moissanite-os
+          - moissanite-chiyuki
+          - moissanite-kaname
 
 jobs:
   build-iso:
@@ -20,11 +29,11 @@ jobs:
         with:
           arch: x86_64
           image_repo: ghcr.io/kasull-454 # minuscolo, come l'immagine pubblicata dal tuo build
-          image_name: chiyuki
+          image_name: ${{ inputs.image }}
           image_tag: latest
           version: 44 # versione di Fedora della base (Aurora su Fedora 44)
           variant: Kinoite
-          iso_name: chiyuki-latest-44.iso
+          iso_name: ${{ inputs.image }}-latest-44.iso
 
       - name: Upload ISO as artifact
         uses: actions/upload-artifact@v4
