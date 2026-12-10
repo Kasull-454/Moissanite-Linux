@@ -40,7 +40,12 @@ modules:
       VARIANT_ID: "kaname"
       ID: "moissanite"
       ID_LIKE: "fedora"
-      VERSION_ID: "45/03"
+      # VERSION_ID NON va toccato: resta quello di Fedora (es. "45"). BlueBuild lo usa per
+      # %OS_VERSION% negli URL dei COPR, e toolbox/distrobox per scegliere l'immagine:
+      # con "45/03" gli URL diventano .../fedora-45/03/... e la build fallisce (10/12/2026).
+      # La versione di Moissanite va in IMAGE_VERSION e nel testo di VERSION.
+      IMAGE_VERSION: "45/03"
+      VERSION: "45/03 (Coyote)"
       VERSION_CODENAME: "Coyote" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, C: Coyote, ...)
       DEFAULT_HOSTNAME: "moissanite-kaname"
       HOME_URL: "https://github.com/Kasull-454/Moissanite-Linux"
