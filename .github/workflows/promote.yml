@@ -1,0 +1,39 @@
+name: promote-stable
+# Il VENERDÌ copia le immagini "testing" (costruite la domenica e provate in VM) sul tag
+# "latest", quello che i PC aggiornano in automatico. Nessuna ricostruzione: stesse
+# immagini, stesso digest, quindi anche la firma cosign (legata al digest) resta valida.
+#
+# PER BLOCCARE UNA PROMOZIONE (in VM qualcosa non va):
+#   gh variable set HOLD_STABLE --body true -R Kasull-454/Moissanite-Linux
+# e per sbloccare:
+#   gh variable set HOLD_STABLE --body false -R Kasull-454/Moissanite-Linux
+on:
+  schedule:
+    - cron: "0 6 * * 5" # venerdì 06:00 UTC = 07:00 in Italia (08:00 con l'ora legale)
+  workflow_dispatch: # promozione manuale (ignora HOLD_STABLE)
+jobs:
+  promote:
+    name: Promuovi testing -> latest
+    if: github.event_name == 'workflow_dispatch' || vars.HOLD_STABLE != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - moissanite-os
+          - moissanite-chiyuki
+          - moissanite-kaname
+    steps:
+      - name: Copia testing su latest
+        env:
+          IMG: ghcr.io/kasull-454/${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+          skopeo copy --all --preserve-digests "docker://$IMG:testing" "docker://$IMG:latest"
+          T=$(skopeo inspect --format '{{.Digest}}' "docker://$IMG:testing")
+          L=$(skopeo inspect --format '{{.Digest}}' "docker://$IMG:latest")
+          echo "testing=$T latest=$L"
+          [ "$T" = "$L" ]

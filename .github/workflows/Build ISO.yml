@@ -15,6 +15,13 @@ on:
           - moissanite-os
           - moissanite-chiyuki
           - moissanite-kaname
+      tag:
+        description: "Canale: latest (stable) o testing (beta, per la VM)"
+        type: choice
+        default: latest
+        options:
+          - latest
+          - testing
 
 jobs:
   build-iso:
@@ -30,10 +37,10 @@ jobs:
           arch: x86_64
           image_repo: ghcr.io/kasull-454 # minuscolo, come l'immagine pubblicata dal tuo build
           image_name: ${{ inputs.image }}
-          image_tag: latest
-          version: 44 # versione di Fedora della base (Aurora su Fedora 44)
+          image_tag: ${{ inputs.tag }}
+          version: 45 # versione di Fedora della base (Aurora su Fedora 45)
           variant: Kinoite
-          iso_name: ${{ inputs.image }}-latest-44.iso
+          iso_name: ${{ inputs.image }}-${{ inputs.tag }}.iso
 
       - name: Upload ISO as artifact
         uses: actions/upload-artifact@v4

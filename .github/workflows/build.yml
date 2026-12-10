@@ -1,19 +1,29 @@
 name: bluebuild
+# CANALI
+#  - testing: costruito ogni DOMENICA notte (o a mano). Tag "testing" sulle tre immagini;
+#    le varianti sono costruite sopra moissanite-os:testing. Si prova in VM.
+#  - stable ("latest"): NON viene ricostruito. Il venerdì promote.yml copia sul tag
+#    "latest" esattamente le immagini testing provate in settimana.
+# Un push su main NON pubblica più nulla da solo: le novità arrivano col giro della domenica.
 on:
   schedule:
-    - cron:
-        "00 06 * * *" # build at 06:00 UTC every day
-        # (20 minutes after last ublue images start building)
-  push:
-    paths-ignore: # don't rebuild if only documentation has changed
-      - "**.md"
-
+    - cron: "0 22 * * 0" # domenica 22:00 UTC = 23:00 in Italia (00:00 con l'ora legale)
   pull_request:
-  workflow_dispatch: # allow manually triggering builds
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Canale da costruire"
+        type: choice
+        default: testing
+        options:
+          - testing
+          - stable # emergenza: ricostruisce e pubblica direttamente "latest"
 concurrency:
-  # only run one build at a time
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
+env:
+  # testing per schedule e per il default manuale; stable solo se scelto a mano
+  CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'testing' }}
 jobs:
   # 1) Immagine base: moissanite-os (recipe-j58.yml)
   base:
@@ -24,10 +34,15 @@ jobs:
       packages: write
       id-token: write
     steps:
+      - uses: actions/checkout@v4
+      - name: Canale testing (tag "testing" al posto di "latest")
+        if: env.CHANNEL == 'testing' && github.event_name != 'pull_request'
+        run: yq -i '.["alt-tags"] = ["testing"]' recipes/recipe-j58.yml
       - name: Build Custom Image
         uses: blue-build/github-action@v1.11
         with:
           recipe: recipe-j58.yml
+          skip_checkout: true
           push: true
           registry_username: Kasull-454
           registry: ghcr.io
@@ -53,10 +68,15 @@ jobs:
           - recipe-chiyuki.yml
           - recipe-kaname.yml
     steps:
+      - uses: actions/checkout@v4
+      - name: Canale testing (base moissanite-os:testing, tag "testing")
+        if: env.CHANNEL == 'testing' && github.event_name != 'pull_request'
+        run: yq -i '.["image-version"] = "testing" | .["alt-tags"] = ["testing"]' recipes/${{ matrix.recipe }}
       - name: Build Custom Image
         uses: blue-build/github-action@v1.11
         with:
           recipe: ${{ matrix.recipe }}
+          skip_checkout: true
           push: true
           registry_username: Kasull-454
           registry: ghcr.io
