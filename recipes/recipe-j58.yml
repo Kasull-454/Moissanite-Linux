@@ -53,6 +53,20 @@ modules:
       BUG_REPORT_URL: "https://github.com/Kasull-454/Moissanite-Linux/issues"
 
   # ───────────────────────────────────────────────
+  # ─ TERRA: riattivazione ───────────────────────
+  # ───────────────────────────────────────────────
+  # Aurora include il repo Terra (/usr/share/dnf5/repos.d/terra.repo) ma DISATTIVATO
+  # (enabled=0): lo usa solo per i suoi pacchetti con --from-repo. Senza riattivarlo,
+  # tutti i pacchetti Terra qui sotto vengono saltati in silenzio da skip-unavailable
+  # (build del 10/12: falcond, floorp, topgrade, terra-release, bazzite-portal...).
+  # Riaggiungere terra.repo non serve: dnf5 fallisce per id "terra" già configurato.
+  - type: script
+    snippets:
+      - |
+        dnf5 config-manager setopt terra.enabled=1
+        dnf5 repolist --enabled | grep -w terra
+
+  # ───────────────────────────────────────────────
   # ─ REPO | COPR | PACCHETTI ─────────────────────
   # ───────────────────────────────────────────────
   - type: dnf
