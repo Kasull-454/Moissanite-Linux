@@ -1,0 +1,12 @@
+# COPR joviatrix/winboat fissato su Fedora 44: il COPR non ha build per Fedora 45.
+# Il file originale usa $releasever, che sulla base F45 diventa 45 (404): qui è scritto a mano.
+[copr:copr.fedorainfracloud.org:joviatrix:winboat]
+name=Copr repo for winboat owned by joviatrix (fedora-44)
+baseurl=https://download.copr.fedorainfracloud.org/results/joviatrix/winboat/fedora-44-$basearch/
+type=rpm-md
+skip_if_unavailable=False
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/joviatrix/winboat/pubkey.gpg
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1
