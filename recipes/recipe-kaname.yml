@@ -40,8 +40,8 @@ modules:
       VARIANT_ID: "kaname"
       ID: "moissanite"
       ID_LIKE: "fedora"
-      VERSION_ID: "44/01"
-      VERSION_CODENAME: "Baraggan" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, ...)
+      VERSION_ID: "45/03"
+      VERSION_CODENAME: "Coyote" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, C: Coyote, ...)
       DEFAULT_HOSTNAME: "moissanite-kaname"
       HOME_URL: "https://github.com/Kasull-454/Moissanite-Linux"
       SUPPORT_URL: "https://github.com/Kasull-454/Moissanite-Linux/issues"
@@ -55,11 +55,11 @@ modules:
     repos:
       files:
         - https://repo.nextdns.io/nextdns.repo
-        - https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/repo/fedora-44/errornointernet-quickshell-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/celestelove/app2unit/repo/fedora-44/celestelove-app2unit-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/celestelove/libcava/repo/fedora-44/celestelove-libcava-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/leloubil/wl-clip-persist/repo/fedora-44/leloubil-wl-clip-persist-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/repo/fedora-44/brycensranch-gpu-screen-recorder-git-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/repo/fedora-%OS_VERSION%/errornointernet-quickshell-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/celestelove/app2unit/repo/fedora-%OS_VERSION%/celestelove-app2unit-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/celestelove/libcava/repo/fedora-%OS_VERSION%/celestelove-libcava-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/leloubil/wl-clip-persist/repo/fedora-%OS_VERSION%/leloubil-wl-clip-persist-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/repo/fedora-%OS_VERSION%/brycensranch-gpu-screen-recorder-git-fedora-%OS_VERSION%.repo
     #    - https://copr.fedorainfracloud.org/coprs/isac322/krema/repo/fedora-44/isac322-krema-fedora-44.repo => il dock lo fa Caelestia
     install:
       skip-unavailable: true

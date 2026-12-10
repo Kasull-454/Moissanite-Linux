@@ -39,8 +39,8 @@ modules:
       PRETTY_NAME: "Moissanite OS (AuroraOS)"
       ID: "moissanite"
       ID_LIKE: "fedora"
-      VERSION_ID: "44/01"
-      VERSION_CODENAME: "Aaroniero" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, ...)
+      VERSION_ID: "45/03"
+      VERSION_CODENAME: "Coyote" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, C: Coyote, ...)
     #  LOGO: "fedora-logo-icon"
       DEFAULT_HOSTNAME: "moissanite"
       HOME_URL: "https://github.com/Kasull-454/Moissanite-Linux"
@@ -53,27 +53,27 @@ modules:
   - type: dnf
     repos:
       files:
-        - https://github.com/terrapkg/subatomic-repos/raw/main/terra.repo
+    #    - https://github.com/terrapkg/subatomic-repos/raw/main/terra.repo => già presente in Aurora (/usr/share/dnf5/repos.d/terra.repo): aggiungerlo di nuovo fa fallire il modulo dnf
         - https://packages.irori.app/irori.repo
         - gundulabs.repo # file locale in files/dnf/ (repo ufficiale Gundu Labs, per gaze)
     #    - https://repo.nobaraproject.org/rolling/x86_64/kernel-mainline/nobara-kernel-mainline.repo => continua a dare errore, eppure l'url è corretto (in lavorazione)
 #        - https://repo.rakuos.org/rakuos.repo => RIMOSSO (build del 4/10): porta "rum", il gestore di pacchetti di RakuOS, che prende il posto di dnf5 e rompe i passi successivi
     #    - https://copr.fedorainfracloud.org/coprs/ama1470/kwin-effects-glass/repo/fedora-44/ama1470-kwin-effects-glass-fedora-44.repo => sostituito dalla compilazione (blocco EFFETTI KWIN)
-        - https://copr.fedorainfracloud.org/coprs/atim/starship/repo/fedora-44/atim-starship-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-44/bieszczaders-kernel-cachyos-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos-addons/repo/fedora-44/bieszczaders-kernel-cachyos-addons-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/atim/starship/repo/fedora-%OS_VERSION%/atim-starship-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos/repo/fedora-%OS_VERSION%/bieszczaders-kernel-cachyos-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/bieszczaders/kernel-cachyos-addons/repo/fedora-%OS_VERSION%/bieszczaders-kernel-cachyos-addons-fedora-%OS_VERSION%.repo
     #    - https://copr.fedorainfracloud.org/coprs/catpieleaf/kernel-p03/repo/fedora-44/catpieleaf-kernel-p03-fedora-44.repo => P03 non ancora stabile, riabilitare quando lo sarà
     #    - https://copr.fedorainfracloud.org/coprs/deltacopy/darkly/repo/fedora-44/deltacopy-darkly-fedora-44.repo => disattivato per ora
     #    - https://copr.fedorainfracloud.org/coprs/errornointernet/klassy/repo/fedora-44/errornointernet-klassy-fedora-44.repo => disattivato per ora
-        - https://copr.fedorainfracloud.org/coprs/gloriouseggroll/linux-nobara-mainline/repo/fedora-44/gloriouseggroll-linux-nobara-mainline-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/hazel-bunny/ricing/repo/fedora-44/hazel-bunny-ricing-fedora-44.repo
+    #    - https://copr.fedorainfracloud.org/coprs/gloriouseggroll/linux-nobara-mainline/repo/fedora-44/gloriouseggroll-linux-nobara-mainline-fedora-44.repo => nessuna build per Fedora 45 (era solo il piano B del kernel)
+        - https://copr.fedorainfracloud.org/coprs/hazel-bunny/ricing/repo/fedora-%OS_VERSION%/hazel-bunny-ricing-fedora-%OS_VERSION%.repo
     #    - https://copr.fedorainfracloud.org/coprs/infinality/kwin-effects-better-blur-dx/repo/fedora-44/infinality-kwin-effects-better-blur-dx-fedora-44.repo => sostituito dalla compilazione (blocco EFFETTI KWIN)
-        - https://copr.fedorainfracloud.org/coprs/joviatrix/winboat/repo/fedora-44/joviatrix-winboat-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/linuxgamerlife/lgl-scxctl-manager/repo/fedora-44/linuxgamerlife-lgl-scxctl-manager-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/predze/ludora/repo/fedora-44/predze-ludora-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/joviatrix/winboat/repo/fedora-44/joviatrix-winboat-fedora-44.repo # fisso su F44: il COPR non ha ancora build per Fedora 45
+    #    - https://copr.fedorainfracloud.org/coprs/linuxgamerlife/lgl-scxctl-manager/repo/fedora-44/linuxgamerlife-lgl-scxctl-manager-fedora-44.repo => COPR non più esistente (404, 10/12/2026)
+        - https://copr.fedorainfracloud.org/coprs/predze/ludora/repo/fedora-%OS_VERSION%/predze-ludora-fedora-%OS_VERSION%.repo
     #    - https://copr.fedorainfracloud.org/coprs/scujas/plasma-applet-appgrid/repo/fedora-44/scujas-plasma-applet-appgrid-fedora-44.repo => disattivato
-        - https://copr.fedorainfracloud.org/coprs/ublue-os/akmods/repo/fedora-44/ublue-os-akmods-fedora-44.repo
-        - https://copr.fedorainfracloud.org/coprs/ublue-os/bazzite/repo/fedora-44/ublue-os-bazzite-fedora-44.repo
+        - https://copr.fedorainfracloud.org/coprs/ublue-os/akmods/repo/fedora-%OS_VERSION%/ublue-os-akmods-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/ublue-os/bazzite/repo/fedora-%OS_VERSION%/ublue-os-bazzite-fedora-%OS_VERSION%.repo
     #    - https://copr.fedorainfracloud.org/coprs/ublue-os/staging/repo/fedora-44/ublue-os-staging-fedora-44.repo => già presente in Aurora
     #    - https://copr.fedorainfracloud.org/coprs/ublue-os/packages/repo/fedora-44/ublue-os-packages-fedora-44.repo => già presente in Aurora
     #  copr:
@@ -169,7 +169,7 @@ modules:
     # ─── L ─────────────────────────────────────────
         - lact
         - langpacks-it
-        - lgl-scxctl-manager
+    #    - lgl-scxctl-manager => COPR non più esistente
     #    - libdnf5-plugin-snapper
         - libreoffice
     #    - lm_sensors => già presente
