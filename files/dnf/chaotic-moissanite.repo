@@ -1,0 +1,14 @@
+# COPR kasull/chaotic-moissanite: pacchetti del progetto Moissanite.
+# priority=50 (default dnf: 99, numero più basso = più importante): quando un pacchetto
+# esiste anche altrove (es. floorp in Terra), dnf prende quello di questo repo.
+[copr:copr.fedorainfracloud.org:kasull:chaotic-moissanite]
+name=Copr repo for chaotic-moissanite owned by kasull
+baseurl=https://download.copr.fedorainfracloud.org/results/kasull/chaotic-moissanite/fedora-$releasever-$basearch/
+type=rpm-md
+skip_if_unavailable=False
+gpgcheck=1
+gpgkey=https://download.copr.fedorainfracloud.org/results/kasull/chaotic-moissanite/pubkey.gpg
+repo_gpgcheck=0
+enabled=1
+enabled_metadata=1
+priority=50

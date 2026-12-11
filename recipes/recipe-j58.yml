@@ -45,7 +45,7 @@ modules:
       # La versione di Moissanite va in IMAGE_VERSION e nel testo di VERSION.
       IMAGE_VERSION: "45/03"
       VERSION: "45/03 (Coyote)"
-      VERSION_CODENAME: "Coyote" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, C: Coyote, ...)
+      VERSION_CODENAME: "Coyote" # codename della generazione del progetto
     #  LOGO: "fedora-logo-icon"
       DEFAULT_HOSTNAME: "moissanite"
       HOME_URL: "https://github.com/Kasull-454/Moissanite-Linux"
@@ -75,6 +75,7 @@ modules:
     #    - https://github.com/terrapkg/subatomic-repos/raw/main/terra.repo => già presente in Aurora (/usr/share/dnf5/repos.d/terra.repo): aggiungerlo di nuovo fa fallire il modulo dnf
         - https://packages.irori.app/irori.repo
         - gundulabs.repo # file locale in files/dnf/ (repo ufficiale Gundu Labs, per gaze)
+        - chaotic-moissanite.repo # file locale in files/dnf/: COPR kasull/chaotic-moissanite, priority=50 (vince su Terra, es. floorp)
     #    - https://repo.nobaraproject.org/rolling/x86_64/kernel-mainline/nobara-kernel-mainline.repo => continua a dare errore, eppure l'url è corretto (in lavorazione)
 #        - https://repo.rakuos.org/rakuos.repo => RIMOSSO (build del 4/10): porta "rum", il gestore di pacchetti di RakuOS, che prende il posto di dnf5 e rompe i passi successivi
     #    - https://copr.fedorainfracloud.org/coprs/ama1470/kwin-effects-glass/repo/fedora-44/ama1470-kwin-effects-glass-fedora-44.repo => sostituito dalla compilazione (blocco EFFETTI KWIN)
@@ -129,6 +130,7 @@ modules:
     # ─── B ─────────────────────────────────────────
         - bazzite-portal
         - bibata-cursor-theme
+        - blackbird-plasma # metapacchetto chaotic-moissanite: BlackBird Beauty, HUD e Launcher
         - bore-sysctl
         - btop
         - btrfs-assistant  # btrfs gui tool
@@ -137,6 +139,7 @@ modules:
         - cachyos-ananicy-rules
         - cachyos-ksm-settings
         - cachyos-settings
+        - chiyuki-plasma-themes # metapacchetto chaotic-moissanite: decorazione Chiyuki e cursori Layan
         - cargo
         - cava
         - cmake
@@ -156,7 +159,7 @@ modules:
         - fancontrol-gui-kcm
         - fancontrol-gui-plasmoid
         - fish
-        - floorp
+        - floorp # da chaotic-moissanite (build ufficiale riconfezionata), non da Terra: vedi priority nel .repo
         - fwupd
     # ─── G ─────────────────────────────────────────
         - gamescope
@@ -229,6 +232,7 @@ modules:
         - scx-manager
         - scx-scheds
         - scx-tools
+        - sic-tools # metapacchetto chaotic-moissanite: SiC-tty e StratoTanker
         - starship
         - scxctl
         - snapper # btrfs snapshot tool
@@ -263,6 +267,19 @@ modules:
     # ─── Y ─────────────────────────────────────────
     #    - zsh => già presente
     # ─── Nessun RPM locale. Proton Pass e Proton VPN: installati a mano dall'utente (Flatpak utente) ───
+
+  # ───────────────────────────────────────────────
+  # ─ VERIFICA PACCHETTI CHAOTIC-MOISSANITE ───────
+  # ───────────────────────────────────────────────
+  # Con skip-unavailable un pacchetto mancante verrebbe saltato in silenzio: qui la build
+  # si ferma se manca uno dei metapacchetti o se floorp non arriva da chaotic-moissanite.
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        rpm -q blackbird-plasma chiyuki-plasma-themes sic-tools floorp
+        dnf5 repoquery --installed --qf '%{name} <- %{from_repo}\n' floorp
+        dnf5 repoquery --installed --qf '%{from_repo}\n' floorp | grep -q chaotic-moissanite
 
   # ───────────────────────────────────────────────
   # ─ CUSTOM KERNEL — Bazzite/CachyOS ─────────────

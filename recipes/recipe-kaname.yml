@@ -14,11 +14,10 @@
 #  1) os-release della variante
 #  2) repo NextDNS + 5 COPR per Caelestia (quickshell, app2unit, libcava,
 #     wl-clip-persist, gpu-screen-recorder) e pacchetto nextdns
-#  3) plasmoide kstats
-#  4) KDE-Windows-Modern (solo disponibile, non applicato)
-#  5) Caelestia (build dal tag pinnato, installazione di sistema)
-#  6) comando moissanite-nextdns-setup
-#  7) correzioni post-rollout (Bazaar, falcond-gui)
+#  3) Caelestia (build dal tag pinnato, installazione di sistema)
+#  4) comando moissanite-nextdns-setup
+#  5) correzioni post-rollout (Bazaar, falcond-gui)
+# (kstats e KDE-Windows-Modern rimossi in Coyote)
 # NON abilita caelestia-shell.service: lo fa `caelestia install` al primo avvio.
 #
 # Versione completa precedente (non a strati): archivio/recipe-kaname.completo.yml
@@ -46,7 +45,7 @@ modules:
       # La versione di Moissanite va in IMAGE_VERSION e nel testo di VERSION.
       IMAGE_VERSION: "45/03"
       VERSION: "45/03 (Coyote)"
-      VERSION_CODENAME: "Coyote" # fase alpha = "minion" (A: Aaroniero, B: Baraggan, C: Coyote, ...)
+      VERSION_CODENAME: "Coyote" # codename della generazione del progetto
       DEFAULT_HOSTNAME: "moissanite-kaname"
       HOME_URL: "https://github.com/Kasull-454/Moissanite-Linux"
       SUPPORT_URL: "https://github.com/Kasull-454/Moissanite-Linux/issues"
@@ -72,84 +71,6 @@ modules:
       packages:
         - nextdns # client DNS-over-HTTPS di NextDNS; si configura al primo avvio con "moissanite-nextdns-setup"
     #    - krema => sostituito dal dock di Caelestia
-
-  # ───────────────────────────────────────────────
-  # ─ PLASMOIDE KSTATS ────────────────────────────
-  # ───────────────────────────────────────────────
-  # Gli altri plasmoidi extra sono già in j58. -g = installazione di sistema.
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -euo pipefail && \
-            git clone --depth=1 https://github.com/oowl/kstats /tmp/kstats && \
-            kpackagetool6 -g -t Plasma/Applet -i /tmp/kstats && \
-            rm -rf /tmp/kstats
-
-  # ───────────────────────────────────────────────
-  # ─ KDE-WINDOWS-MODERN (Jeysef) — SOLO DISPONIBILE ─
-  # ───────────────────────────────────────────────
-  # Installa nell'immagine i componenti del tema Windows 11 (github.com/Jeysef/KDE-Windows-Modern,
-  # GPL-3.0) SENZA applicare nulla: niente reset del layout, niente cambio di tema.
-  # Si usano dal desktop: Impostazioni > Aspetto > Tema globale; "Aggiungi pannello" >
-  # Windows Modern Panel; widget "Aggiungi widget".
-  # Non si esegue install.sh: da root usa pkexec, riavvia plasmashell e applica il tema.
-  # Si replicano i suoi percorsi di installazione (scripts/install-lib.sh, UID=0):
-  #   QML puro -> /usr/share/plasma/plasmoids/   | temi -> /usr/share/...
-  #   C++ (systray) -> solo il .so in /usr/lib64/qt6/plugins/plasma/applets/ (come dev.sh)
-  # Incluse anche "themes" (Aurorae, colori, Kvantum, desktoptheme, sfondi) e "icons":
-  # il tema globale le richiama, senza sarebbe incompleto.
-  # Esclusi: sessionlock (scrive nella home), greeter (sostituisce il login manager).
-  # Commit fissato per build ripetibili: per aggiornare cambia WM_COMMIT.
-  #
-  # ICONTASKS (taskbar C++) DISATTIVATO: il fork usa lo STESSO id del Task Manager di serie
-  # (org.kde.plasma.icontasks) e lo script originale cancella il pacchetto stock. Non
-  # sarebbe "disponibile": sostituirebbe la taskbar per tutti i layout. Per attivarlo
-  # togli il "#" alle righe marcate ICONTASKS.
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -euo pipefail && \
-            WM_COMMIT=7ef6bfe99a472f2fc7fa473383eda50f411a8840 && \
-            DEPS="gcc-c++ cmake extra-cmake-modules git qt6-qtbase-devel qt6-qtdeclarative-devel \
-                  kf6-kpackage-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
-                  kf6-kwindowsystem-devel kf6-kio-devel kf6-kiconthemes-devel kf6-kitemmodels-devel \
-                  kf6-kservice-devel kf6-kxmlgui-devel kf6-kjobwidgets-devel kf6-kcmutils-devel \
-                  libplasma-devel plasma-workspace-devel plasma-workspace-libs" && \
-            NEW="" && for p in $DEPS; do rpm -q --quiet "$p" || NEW="$NEW $p"; done && \
-            dnf5 -y install $NEW && \
-            git clone https://github.com/Jeysef/KDE-Windows-Modern /tmp/wm && \
-            git -C /tmp/wm checkout "$WM_COMMIT" && \
-            install -d /usr/share/plasma/plasmoids /usr/share/plasma/look-and-feel \
-                       /usr/share/plasma/layout-templates /usr/share/plasma/desktoptheme \
-                       /usr/share/aurorae/themes /usr/share/color-schemes /usr/share/Kvantum \
-                       /usr/share/wallpapers /usr/share/icons && \
-            cp -r /tmp/wm/plasma/applets/org.kde.windowsmodern.showdesktop \
-                  /tmp/wm/plasma/applets/org.kde.windowsmodern.startmenu \
-                  /tmp/wm/plasma/applets/org.kde.windowsmodern.digitalclock \
-                  /usr/share/plasma/plasmoids/ && \
-            cp -r /tmp/wm/plasma/look-and-feel/org.kde.windowsmodern.dark \
-                  /tmp/wm/plasma/look-and-feel/org.kde.windowsmodern.light \
-                  /usr/share/plasma/look-and-feel/ && \
-            cp -r /tmp/wm/plasma/layout-templates/org.kde.windowsmodern.panel /usr/share/plasma/layout-templates/ && \
-            cp -r /tmp/wm/plasma/desktoptheme/* /usr/share/plasma/desktoptheme/ && \
-            cp -r /tmp/wm/aurorae/* /usr/share/aurorae/themes/ && \
-            cp /tmp/wm/color-schemes/*.colors /usr/share/color-schemes/ && \
-            cp -r /tmp/wm/Kvantum/* /usr/share/Kvantum/ && \
-            cp -r /tmp/wm/wallpaper/* /usr/share/wallpapers/ && \
-            cp -r /tmp/wm/icons/windows-modern /usr/share/icons/ && \
-            cmake -S /tmp/wm/plasma/applets/org.kde.windowsmodern.systemtray -B /tmp/wm-systray -DCMAKE_BUILD_TYPE=Release && \
-            cmake --build /tmp/wm-systray --parallel "$(nproc)" && \
-            install -D -m 0755 /tmp/wm-systray/lib/plasma/applets/org.kde.windowsmodern.systemtray.so \
-                  /usr/lib64/qt6/plugins/plasma/applets/org.kde.windowsmodern.systemtray.so && \
-            gtk-update-icon-cache -f /usr/share/icons/windows-modern || true && \
-            rm -rf /tmp/wm /tmp/wm-systray && \
-            { [ -z "$NEW" ] || dnf5 -y remove --noautoremove $NEW; } && \
-            dnf5 -y clean all
-        # ICONTASKS (disattivato, vedi nota sopra). Dipendenze extra non verificate:
-        #   plasma-activities-devel plasma-activities-stats-devel libksysguard-devel kf6-knotifications-devel
-        #   ...build in /tmp/wm/plasma/applets/org.kde.windowsmodern.icontasks, poi:
-        #   install -D -m 0755 .../lib/plasma/applets/org.kde.plasma.icontasks.so /usr/lib64/qt6/plugins/plasma/applets/
-        #   rm -rf /usr/share/plasma/plasmoids/org.kde.plasma.icontasks
 
   # ───────────────────────────────────────────────
   # ─ CAELESTIA (ladybug-me/caelestia-kde) ────────

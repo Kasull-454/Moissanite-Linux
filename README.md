@@ -2,7 +2,7 @@
 
 Moissanite è un desktop Linux **immutabile** basato su [Aurora](https://getaurora.dev/) (KDE Plasma, Fedora Atomic), costruito con [BlueBuild](https://blue-build.org/). Uso personale, per test e lavoro.
 
-Versione attuale: **45/03 "Coyote"** (base Fedora 45).
+Generazione attuale: **45/03 "Coyote"** (base Fedora 45), in prova sul canale testing *Swordfish*.
 
 ## Immagini
 
@@ -22,14 +22,13 @@ Chiyuki e Kaname sono costruite **sopra** `moissanite-os`: ereditano tutto e agg
 - **Plasmoidi** extra (desktop widget, GameModer, Tailscale, Wallpaper Effects) e tinta GTK4 [adw-tint-kde](https://github.com/n3thshan/adw-tint-kde)
 - **Virtualizzazione**: libvirt/QEMU con virt-manager, Podman, [WinBoat](https://github.com/TibixDev/winboat)
 - **Driver XP-Pen** per Artist 15.6 Pro V2: a ogni build viene scaricata e installata l'ultima versione dal sito ufficiale ([`xppen-latest.sh`](files/scripts/xppen-latest.sh))
-- **App e strumenti**: Floorp, LibreOffice, Kdenlive, gaze, irori, starship, fish, Oh My Zsh, Syncthing, topgrade, Rust/Cargo, pipx
+- **Pacchetti Moissanite** dal COPR [chaotic-moissanite](https://copr.fedorainfracloud.org/coprs/kasull/chaotic-moissanite/): i metapacchetti `blackbird-plasma` (BlackBird Beauty, HUD, Launcher), `sic-tools` (SiC-tty, StratoTanker) e `chiyuki-plasma-themes` (decorazione Chiyuki, cursori Layan), più Floorp
+- **App e strumenti**: LibreOffice, Kdenlive, gaze, irori, starship, fish, Oh My Zsh, Syncthing, topgrade, Rust/Cargo, pipx
 - **Flatpak di sistema**: EasyFlatpak (al posto di Bazaar), LocalSend, Gear Lever, Fedora Media Writer, Kontainer e altri
 
 ### Chiyuki e Kaname (varianti)
 
 - **[Caelestia](https://github.com/ladybug-me/caelestia-kde)** per KDE, compilato dal tag fissato nel recipe (non attivo di default: si attiva con `caelestia install` al primo avvio)
-- Tema **[KDE-Windows-Modern](https://github.com/Jeysef/KDE-Windows-Modern)** installato ma non applicato
-- Plasmoide **kstats**
 - **NextDNS**: si configura una volta con `sudo moissanite-nextdns-setup`
 
 ## Canali di aggiornamento
@@ -100,7 +99,7 @@ Per la VM di prova basta una ISO `testing` installata una volta: poi si aggiorna
 recipes/          recipe-j58.yml (base), recipe-chiyuki.yml, recipe-kaname.yml
 files/system/     file copiati nella root dell'immagine
 files/scripts/    script usati nei recipe (es. driver XP-Pen)
-files/dnf/        file .repo locali (Gundu Labs, WinBoat fissato su Fedora 44)
+files/dnf/        file .repo locali (chaotic-moissanite, Gundu Labs, WinBoat fissato su Fedora 44)
 .github/workflows build.yml (testing), promote.yml (stable), Build ISO.yml
 ```
 
