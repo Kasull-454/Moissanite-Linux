@@ -87,6 +87,7 @@ modules:
     #    - https://copr.fedorainfracloud.org/coprs/errornointernet/klassy/repo/fedora-44/errornointernet-klassy-fedora-44.repo => disattivato per ora
     #    - https://copr.fedorainfracloud.org/coprs/gloriouseggroll/linux-nobara-mainline/repo/fedora-44/gloriouseggroll-linux-nobara-mainline-fedora-44.repo => nessuna build per Fedora 45 (era solo il piano B del kernel)
         - https://copr.fedorainfracloud.org/coprs/hazel-bunny/ricing/repo/fedora-%OS_VERSION%/hazel-bunny-ricing-fedora-%OS_VERSION%.repo
+        - https://copr.fedorainfracloud.org/coprs/morzilla/desktop-ng/repo/fedora-%OS_VERSION%/morzilla-desktop-ng-fedora-%OS_VERSION%.repo # componenti di desktop-ng-full (breeze-ng, dolphin-ng, dialog-ng...)
     #    - https://copr.fedorainfracloud.org/coprs/infinality/kwin-effects-better-blur-dx/repo/fedora-44/infinality-kwin-effects-better-blur-dx-fedora-44.repo => sostituito dalla compilazione (blocco EFFETTI KWIN)
         - winboat-f44.repo # file locale in files/dnf/: COPR winboat fissato su Fedora 44 (nessuna build per F45)
     #    - https://copr.fedorainfracloud.org/coprs/linuxgamerlife/lgl-scxctl-manager/repo/fedora-44/linuxgamerlife-lgl-scxctl-manager-fedora-44.repo => COPR non più esistente (404, 10/12/2026)
@@ -108,7 +109,7 @@ modules:
         - input-remapper-gtk
         - plasma-settings
         - sunshine
-        - systemd-oomd-defaults # in conflitto con cachyos-settings (stesso file 10-oomd-per-slice-defaults.conf): cachyos-settings porta i suoi valori per systemd-oomd
+        - systemd-oomd-defaults # in conflitto con cachyos-settings (stesso file 10-oomd-per-slice-defaults.conf, cachyos-settings arriva con moissanite-cachy-meta): cachyos-settings porta i suoi valori per systemd-oomd
     #    - tuned => NON più rimosso: si usa tuned-ppd, vedi sezione T
     #    - tuned-ppd
         - zram-generator-defaults
@@ -136,10 +137,9 @@ modules:
         - btrfs-assistant  # btrfs gui tool
         - btrfs-progs
     # ─── C ─────────────────────────────────────────
-        - cachyos-ananicy-rules
-        - cachyos-ksm-settings
-        - cachyos-settings
-        - chiyuki-plasma-themes # metapacchetto chaotic-moissanite: decorazione Chiyuki e cursori Layan
+        - moissanite-cachy-meta # metapacchetto chaotic-moissanite: cachyos-settings, cachyos-ananicy-rules, cachyos-ksm-settings
+        - chiyuki-plasma # metapacchetto chaotic-moissanite (sostituisce chiyuki-plasma-themes)
+        - desktop-ng-full # metapacchetto chaotic-moissanite: suite desktop-ng (COPR morzilla/desktop-ng)
         - cargo
         - cava
         - cmake
@@ -277,7 +277,7 @@ modules:
     snippets:
       - |
         set -euo pipefail
-        rpm -q blackbird-plasma chiyuki-plasma-themes sic-tools floorp
+        rpm -q blackbird-plasma chiyuki-plasma desktop-ng-full sic-tools floorp moissanite-cachy-meta cachyos-settings
         dnf5 repoquery --installed --qf '%{name} <- %{from_repo}\n' floorp
         dnf5 repoquery --installed --qf '%{from_repo}\n' floorp | grep -q chaotic-moissanite
 
