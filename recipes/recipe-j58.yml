@@ -131,7 +131,6 @@ modules:
     # ─── B ─────────────────────────────────────────
         - bazzite-portal
         - bibata-cursor-theme
-        - blackbird-plasma # metapacchetto chaotic-moissanite: BlackBird Beauty, HUD e Launcher
         - bore-sysctl
         - btop
         - btrfs-assistant  # btrfs gui tool
@@ -256,6 +255,7 @@ modules:
         - unrar
     # ─── V ─────────────────────────────────────────
         - virt-manager
+        - vulkan-tools
     # ─── W ─────────────────────────────────────────
         - winboat
     # ─── X ─────────────────────────────────────────
@@ -277,7 +277,7 @@ modules:
     snippets:
       - |
         set -euo pipefail
-        rpm -q blackbird-plasma chiyuki-plasma desktop-ng-full sic-tools floorp moissanite-cachy-meta cachyos-settings
+        rpm -q chiyuki-plasma desktop-ng-full sic-tools floorp moissanite-cachy-meta cachyos-settings
         dnf5 repoquery --installed --qf '%{name} <- %{from_repo}\n' floorp
         dnf5 repoquery --installed --qf '%{from_repo}\n' floorp | grep -q chaotic-moissanite
 

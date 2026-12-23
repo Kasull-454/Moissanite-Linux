@@ -22,7 +22,7 @@ Chiyuki e Kaname sono costruite **sopra** `moissanite-os`: ereditano tutto e agg
 - **Plasmoidi** extra (desktop widget, GameModer, Tailscale, Wallpaper Effects) e tinta GTK4 [adw-tint-kde](https://github.com/n3thshan/adw-tint-kde)
 - **Virtualizzazione**: libvirt/QEMU con virt-manager, Podman, [WinBoat](https://github.com/TibixDev/winboat)
 - **Driver XP-Pen** per Artist 15.6 Pro V2: a ogni build viene scaricata e installata l'ultima versione dal sito ufficiale ([`xppen-latest.sh`](files/scripts/xppen-latest.sh))
-- **Pacchetti Moissanite** dal COPR [chaotic-moissanite](https://copr.fedorainfracloud.org/coprs/kasull/chaotic-moissanite/): i metapacchetti `blackbird-plasma` (BlackBird Beauty, HUD, Launcher), `sic-tools` (SiC-tty, StratoTanker), `chiyuki-plasma` (decorazione Chiyuki, cursori Layan) e `desktop-ng-full` (suite [desktop-ng](https://copr.fedorainfracloud.org/coprs/morzilla/desktop-ng/): Breeze-NG, Dolphin-NG, ecc.), più Floorp
+- **Pacchetti Moissanite** dal COPR [chaotic-moissanite](https://copr.fedorainfracloud.org/coprs/kasull/chaotic-moissanite/): i metapacchetti `sic-tools` (SiC-tty, StratoTanker, BlackBird Beauty), `chiyuki-plasma` (decorazione Chiyuki, BlackBird HUD e Launcher, cursori Layan) e `desktop-ng-full` (suite [desktop-ng](https://copr.fedorainfracloud.org/coprs/morzilla/desktop-ng/): Breeze-NG, Dolphin-NG, ecc.), più Floorp
 - **App e strumenti**: LibreOffice, Kdenlive, gaze, irori, starship, fish, Oh My Zsh, Syncthing, topgrade, Rust/Cargo, pipx
 - **Flatpak di sistema**: EasyFlatpak (al posto di Bazaar), LocalSend, Gear Lever, Fedora Media Writer, Kontainer e altri
 
