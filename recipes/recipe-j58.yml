@@ -109,7 +109,7 @@ modules:
         - input-remapper-gtk
         - plasma-settings
         - sunshine
-        - systemd-oomd-defaults # in conflitto con cachyos-settings (stesso file 10-oomd-per-slice-defaults.conf, cachyos-settings arriva con moissanite-cachy-meta): cachyos-settings porta i suoi valori per systemd-oomd
+        - systemd-oomd-defaults # in conflitto con cachyos-settings (stesso file 10-oomd-per-slice-defaults.conf, cachyos-settings installato a parte, poi andrà in moissanite-cachy-meta): cachyos-settings porta i suoi valori per systemd-oomd
     #    - tuned => NON più rimosso: si usa tuned-ppd, vedi sezione T
     #    - tuned-ppd
         - zram-generator-defaults
@@ -136,7 +136,9 @@ modules:
         - btrfs-assistant  # btrfs gui tool
         - btrfs-progs
     # ─── C ─────────────────────────────────────────
-        - moissanite-cachy-meta # metapacchetto chaotic-moissanite: cachyos-settings, cachyos-ananicy-rules, cachyos-ksm-settings
+        - moissanite-cachy-meta # metapacchetto chaotic-moissanite: ananicy-cpp, cachyos-ananicy-rules, scx-manager, scx-scheds, scx-tools
+        - cachyos-settings # DA METTERE in moissanite-cachy-meta alla prossima versione del metapacchetto, poi togliere da qui
+        - cachyos-ksm-settings # DA METTERE in moissanite-cachy-meta alla prossima versione del metapacchetto, poi togliere da qui
         - chiyuki-plasma # metapacchetto chaotic-moissanite (sostituisce chiyuki-plasma-themes)
         - desktop-ng-full # metapacchetto chaotic-moissanite: suite desktop-ng (COPR morzilla/desktop-ng)
         - cargo
@@ -277,7 +279,7 @@ modules:
     snippets:
       - |
         set -euo pipefail
-        rpm -q chiyuki-plasma desktop-ng-full sic-tools floorp moissanite-cachy-meta cachyos-settings
+        rpm -q chiyuki-plasma desktop-ng-full sic-tools floorp moissanite-cachy-meta cachyos-settings cachyos-ksm-settings
         dnf5 repoquery --installed --qf '%{name} <- %{from_repo}\n' floorp
         dnf5 repoquery --installed --qf '%{from_repo}\n' floorp | grep -q chaotic-moissanite
 
