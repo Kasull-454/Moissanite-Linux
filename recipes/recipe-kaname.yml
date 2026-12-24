@@ -11,12 +11,13 @@
 # che parta questa build (altrimenti si costruisce sopra la versione precedente).
 #
 # Aggiunte rispetto a j58:
-#  1) os-release della variante
-#  2) repo NextDNS + 5 COPR per Caelestia (quickshell, app2unit, libcava,
-#     wl-clip-persist, gpu-screen-recorder) e pacchetto nextdns
-#  3) Caelestia (build dal tag pinnato, installazione di sistema)
-#  4) comando moissanite-nextdns-setup
-#  5) correzioni post-rollout (Bazaar, falcond-gui)
+#  1) os-release della variante (qui)
+#  2-5) tutto il resto è in varianti-comune.yml, uguale per Chiyuki e Kaname:
+#     - repo NextDNS + 5 COPR per Caelestia (quickshell, app2unit, libcava,
+#       wl-clip-persist, gpu-screen-recorder) e pacchetto nextdns
+#     - Caelestia (build dal tag pinnato, installazione di sistema)
+#     - comando moissanite-nextdns-setup
+#     - correzioni post-rollout (Bazaar, falcond-gui)
 # (kstats e KDE-Windows-Modern rimossi in Coyote)
 # NON abilita caelestia-shell.service: lo fa `caelestia install` al primo avvio.
 #
@@ -52,193 +53,8 @@ modules:
       BUG_REPORT_URL: "https://github.com/Kasull-454/Moissanite-Linux/issues"
 
   # ───────────────────────────────────────────────
-  # ─ REPO | COPR | PACCHETTI (solo aggiunte) ─────
+  # ─ MODULI COMUNI ALLE VARIANTI ─────────────────
   # ───────────────────────────────────────────────
-  # I repo e i pacchetti di j58 sono già nell'immagine di base.
-  - type: dnf
-    repos:
-      files:
-        - https://repo.nextdns.io/nextdns.repo
-        - https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/repo/fedora-%OS_VERSION%/errornointernet-quickshell-fedora-%OS_VERSION%.repo
-        - https://copr.fedorainfracloud.org/coprs/celestelove/app2unit/repo/fedora-%OS_VERSION%/celestelove-app2unit-fedora-%OS_VERSION%.repo
-        - https://copr.fedorainfracloud.org/coprs/celestelove/libcava/repo/fedora-%OS_VERSION%/celestelove-libcava-fedora-%OS_VERSION%.repo
-        - https://copr.fedorainfracloud.org/coprs/leloubil/wl-clip-persist/repo/fedora-%OS_VERSION%/leloubil-wl-clip-persist-fedora-%OS_VERSION%.repo
-        - https://copr.fedorainfracloud.org/coprs/brycensranch/gpu-screen-recorder-git/repo/fedora-%OS_VERSION%/brycensranch-gpu-screen-recorder-git-fedora-%OS_VERSION%.repo
-    #    - https://copr.fedorainfracloud.org/coprs/isac322/krema/repo/fedora-44/isac322-krema-fedora-44.repo => il dock lo fa Caelestia
-    install:
-      skip-unavailable: true
-      install-weak-deps: false
-      packages:
-        - nextdns # client DNS-over-HTTPS di NextDNS; si configura al primo avvio con "moissanite-nextdns-setup"
-    #    - krema => sostituito dal dock di Caelestia
-
-  # ───────────────────────────────────────────────
-  # ─ CAELESTIA (ladybug-me/caelestia-kde) ────────
-  # ───────────────────────────────────────────────
-  # Build di sistema dal tag pinnato (CAELESTIA_TAG nell'ultimo blocco).
-  # Note e rischi: vedi in fondo a caelestia-module.yml.
-
-  # ─ Caelestia: runtime + dipendenze di build ──────────────────
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -euo pipefail && \
-            dnf5 -y install quickshell-git app2unit libcava-devel && \
-            dnf5 -y install --skip-unavailable \
-              wl-clipboard cliphist wl-clip-persist inotify-tools trash-cli jq \
-              aubio lm_sensors libqalculate libsecret ksshaskpass avahi \
-              fuzzel swappy ddcutil ImageMagick tesseract tesseract-langpack-eng \
-              spectacle gpu-screen-recorder slurp grim brightnessctl \
-              xdg-utils sassc bat ripgrep xdg-user-dirs eza fastfetch \
-              adw-gtk3-theme google-rubik-fonts google-noto-sans-fonts \
-              google-noto-sans-cjk-ttc-fonts google-noto-emoji-fonts && \
-            for p in quickshell-git app2unit libcava-devel; do rpm -q "$p"; done
-
-  # ─ matugen >= 4.2 (richiesto da upstream, scripts/lib/matugen.sh) ─
-  # Stessa via di Baraggan (cargo, versione pinnata). Se l'hai già in un altro
-  # modulo, togli questo.
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -euo pipefail && \
-            CARGO_HOME=/tmp/cargo-home CARGO_TARGET_DIR=/tmp/cargo-target \
-              cargo install matugen --version 4.2.0 --locked --root /usr && \
-            rm -rf /tmp/cargo-home /tmp/cargo-target && \
-            matugen --version
-
-  # ─ Font Material Symbols (upstream lo scarica in ~/.local/share/fonts) ─
-  # URL su "master": non riproducibile. Per pinnare, sostituisci con un commit.
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -euo pipefail && \
-            install -d /usr/share/fonts/material-symbols && \
-            curl -fL "https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf" \
-              -o /usr/share/fonts/material-symbols/MaterialSymbolsRounded.ttf && \
-            fc-cache -f
-
-  # ─ Build e installazione (replica build()/package() del PKGBUILD) ─
-  # kwin-devel è quello dell'immagine: l'effetto workspace-tracker si lega
-  # all'ABI di KWin, quindi viene compilato contro la stessa versione che
-  # finisce nell'immagine (il vantaggio dell'aggiornamento atomico).
-  # Per aggiornare Caelestia cambia solo CAELESTIA_TAG.
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -euo pipefail && \
-            CAELESTIA_TAG=v2.6.1 && \
-            BUILD_DEPS="cmake ninja-build ccache extra-cmake-modules git \
-                qt6-qttools-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
-                qt6-qtwayland-devel qt6-qtsvg-devel qt6-qtshadertools-devel \
-                qt6-qtmultimedia-devel qt6-qt5compat-devel \
-                kf6-kglobalaccel-devel kf6-kwindowsystem-devel kf6-kguiaddons-devel \
-                kf6-kcoreaddons-devel kf6-kconfig-devel kf6-networkmanager-qt-devel \
-                kwin-devel kpipewire-devel aubio-devel lm_sensors-devel pipewire-devel \
-                pulseaudio-qt-qt6-devel pulseaudio-libs-devel fftw-devel \
-                libepoxy-devel libdrm-devel libqalculate-devel vulkan-headers \
-                libX11-devel protobuf-devel protobuf-compiler openssl-devel" && \
-            NEW="" && for p in $BUILD_DEPS; do rpm -q --quiet "$p" || NEW="$NEW $p"; done && \
-            dnf5 -y install $NEW && \
-            git clone --depth 1 --branch "$CAELESTIA_TAG" --recurse-submodules --shallow-submodules \
-                https://github.com/ladybug-me/caelestia-kde /tmp/caelestia && \
-            for sub in src/dots src/yet-another-monochrome-icon-set; do \
-                [ -n "$(ls -A /tmp/caelestia/$sub)" ] || { echo "submodule $sub vuoto"; exit 1; }; \
-            done && \
-            cd /tmp/caelestia && \
-            cmake -B build -S shell -G Ninja \
-                -DCMAKE_BUILD_TYPE=Release \
-                -DCMAKE_INSTALL_PREFIX=/ \
-                -DVERSION="${CAELESTIA_TAG#v}" \
-                -DINSTALL_DATADIR=usr/share/caelestia \
-                -DCAELESTIA_PACKAGE=ON \
-                -DREQUIRE_CAVA=ON \
-                -DDISTRIBUTOR="Moissanite" && \
-            cmake --build build && \
-            cmake -B effect-build -S shell/kwin-effects/workspace-tracker -G Ninja \
-                -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr && \
-            cmake --build effect-build && \
-            cmake --install build && \
-            cmake --install effect-build && \
-            install -d /etc/sddm.conf.d /usr/lib/udev/rules.d && \
-            printf '[General]\nGreeterEnvironment=QML_XHR_ALLOW_FILE_READ=1\n\n[Theme]\nCurrent=caelestia\n' \
-                > /etc/sddm.conf.d/zz-caelestia.conf && \
-            echo 'KERNEL=="uinput", MODE="0600", OPTIONS+="static_node=uinput", TAG+="uaccess"' \
-                > /usr/lib/udev/rules.d/70-uinput.rules && \
-            install -Dm755 packaging/aur/caelestia-kde/caelestia-autostart /usr/bin/caelestia-autostart && \
-            install -Dm644 packaging/aur/caelestia-kde/caelestia-shell.service /usr/lib/systemd/user/caelestia-shell.service && \
-            install -Dm644 LICENSE /usr/share/licenses/caelestia-kde/LICENSE && \
-            for f in /etc/xdg/quickshell/caelestia/shell.qml /usr/bin/caelestia \
-                     /usr/bin/caelestia-autostart /usr/bin/quickshell \
-                     /usr/share/plasma/shells/caelestia.desktop \
-                     /usr/share/sddm/themes/caelestia \
-                     /usr/lib/systemd/user/caelestia-shell.service; do \
-                [ -e "$f" ] || { echo "MANCA dopo il build: $f"; exit 1; }; \
-            done && \
-            cd / && rm -rf /tmp/caelestia && \
-            { [ -z "$NEW" ] || dnf5 -y remove --noautoremove $NEW; } && \
-            dnf5 -y clean all
-
-  # ───────────────────────────────────────────────
-  # ─ NEXTDNS: comando di configurazione ──────────
-  # ───────────────────────────────────────────────
-  # Il binario "nextdns" è già nell'immagine (pacchetto sopra). Manca solo l'ID del profilo,
-  # che è personale e NON va messo in un repo pubblico: lo si inserisce una volta sola
-  # al primo avvio con   sudo moissanite-nextdns-setup   (chiede l'ID, poi esegue
-  # "nextdns install -profile ID -report-client-info -auto-activate").
-  # Non c'è un nextdns.service abilitato in systemd: senza profilo non avrebbe nulla da fare.
-  - type: script
-    snippets:
-      - |
-        cat > /usr/bin/moissanite-nextdns-setup <<'EOF'
-        #!/usr/bin/env bash
-        set -euo pipefail
-        if [ "$(id -u)" -ne 0 ]; then
-          echo "Eseguimi con sudo: sudo moissanite-nextdns-setup [ID_PROFILO]" >&2
-          exit 1
-        fi
-        ID="${1:-}"
-        if [ -z "$ID" ]; then
-          read -rp "ID profilo NextDNS (6 caratteri, da my.nextdns.io): " ID
-        fi
-        nextdns install -profile "$ID" -report-client-info -auto-activate
-        nextdns status
-        EOF
-        chmod 0755 /usr/bin/moissanite-nextdns-setup
-
-  # ───────────────────────────────────────────────
-  # ─ CORREZIONI POST-ROLLOUT (11/10) ─────────────
-  # ───────────────────────────────────────────────
-  # 1) BAZAAR AL POSTO DI EASYFLATPAK. Aurora installa Bazaar con un file "preinstall" di Flatpak
-  #    (/usr/share/flatpak/preinstall.d/bazaar.preinstall, verificato nel repo ublue-os/aurora):
-  #    a ogni avvio Flatpak lo reinstalla, quindi "remove: io.github.kolunmi.Bazaar" in
-  #    default-flatpaks (che gira una volta sola) non basta. Togliendo il file, Flatpak non lo
-  #    reinstalla più (Aurora stessa avverte che senza quel file Bazaar viene rimosso dai sistemi).
-  # 2) FALCOND-GUI "Failed to add user to group: chown ... File system in sola lettura".
-  #    I profili utente di falcond stanno in /usr/share/falcond/profiles/user (da README di falcond),
-  #    ma /usr è di sola lettura: nessun permesso può renderlo scrivibile. Quella cartella diventa
-  #    un link a /var/lib/falcond/user-profiles (scrivibile; il demone gira come root e la legge
-  #    uguale). tmpfiles.d la crea a ogni avvio con gruppo falcond e permessi 2775; sysusers.d
-  #    crea il gruppo "falcond" in /etc/group (su un sistema già installato i gruppi nuovi
-  #    dell'immagine altrimenti non compaiono).
-  #    NON verificato: il sorgente di falcond-gui non era raggiungibile, quindi non so quali
-  #    comandi esegua esattamente il bottone. Se dà ancora errore, incolla il testo.
-  - type: script
-    snippets:
-      - |
-        rm -f /usr/share/flatpak/preinstall.d/bazaar.preinstall
-        rm -rf /usr/share/falcond/profiles/user
-        ln -s /var/lib/falcond/user-profiles /usr/share/falcond/profiles/user
-        printf 'g falcond -\n' > /usr/lib/sysusers.d/moissanite-falcond.conf
-        printf 'd /var/lib/falcond/user-profiles 2775 root falcond -\n' > /usr/lib/tmpfiles.d/moissanite-falcond.conf
-
-  # ───────────────────────────────────────────────
-  # ─ PULIZIA CACHE DNF ───────────────────────────
-  # ───────────────────────────────────────────────
-  - type: script
-    snippets:
-      - |
-        dnf5 -y clean all
-
-# ─ FINE: firma ───────────────────────────────────
-# Niente initramfs: il kernel non cambia rispetto a j58, che lo ha già rigenerato.
-  - type: signing
+  # Repo NextDNS e COPR Caelestia, Caelestia, moissanite-nextdns-setup,
+  # correzioni post-rollout, pulizia dnf e firma: vedi varianti-comune.yml.
+  - from-file: varianti-comune.yml
