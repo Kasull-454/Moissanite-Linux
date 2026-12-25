@@ -18,7 +18,7 @@ Chiyuki e Kaname sono costruite **sopra** `moissanite-os`: ereditano tutto e agg
 
 - **Kernel CachyOS** al posto di quello Fedora, con le impostazioni CachyOS (metapacchetto `moissanite-cachy-meta`), ananicy-cpp e gli scheduler [sched-ext](https://github.com/sched-ext/scx) (`scx-scheds`, `scx-manager`, `scxctl`)
 - **Gestione energetica** con `tuned` + `tuned-ppd` (TLP rimosso); `falcond` per i profili di gioco; `lact`, CoolerControl, `ryzenadj`
-- **Effetti KWin** [Glass](https://github.com/4v3ngR/kwin-effects-glass) e [Better Blur DX](https://github.com/xarblu/kwin-effects-better-blur-dx), **compilati durante la build** contro il KWin dell'immagine (sempre allineati, niente COPR in ritardo)
+- **Effetti KWin** [Glass](https://github.com/4v3ngR/kwin-effects-glass), [Better Blur DX](https://github.com/xarblu/kwin-effects-better-blur-dx) e [KWin NG](https://github.com/Morzilla/kwin-ng) (NG Launch, NG Title Tone, NG Edge Light), **compilati durante la build** contro il KWin dell'immagine (sempre allineati, niente COPR in ritardo)
 - **Plasmoidi** extra (desktop widget, GameModer, Tailscale, Wallpaper Effects) e tinta GTK4 [adw-tint-kde](https://github.com/n3thshan/adw-tint-kde)
 - **Virtualizzazione**: libvirt/QEMU con virt-manager, Podman, [WinBoat](https://github.com/TibixDev/winboat)
 - **Driver XP-Pen** per Artist 15.6 Pro V2: a ogni build viene scaricata e installata l'ultima versione dal sito ufficiale ([`xppen-latest.sh`](files/scripts/xppen-latest.sh))

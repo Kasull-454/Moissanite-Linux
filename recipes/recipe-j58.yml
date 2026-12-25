@@ -350,41 +350,52 @@ modules:
   # ───────────────────────────────────────────────
   # ─ EFFETTI KWIN (compilati nella build) ────────
   # ───────────────────────────────────────────────
-  # kwin-effects-glass e kwin-effects-better-blur-dx sono plugin legati all'ABI
+  # kwin-effects-glass, kwin-effects-better-blur-dx e kwin-ng sono plugin legati all'ABI
   # di KWin: compilati qui, contro il kwin-devel dell'immagine, combaciano sempre
   # con il KWin che finisce nell'immagine (al posto dei COPR, che a ogni nuovo
   # Plasma possono restare indietro). Se upstream non supporta ancora il nuovo
   # Plasma la build si ferma qui con un errore, invece di perdere l'effetto in silenzio.
-  # Per aggiornare cambia solo GLASS_TAG / BBDX_TAG (tag delle release upstream).
+  # Per aggiornare cambia solo GLASS_TAG / BBDX_TAG (tag delle release upstream)
+  # e KWINNG_COMMIT (kwin-ng non ha tag né release: si fissa un commit di main).
+  # kwin-ng (Morzilla, desktop NG) porta tre effetti: NG Launch (pre-schermata all'avvio
+  # dei programmi), NG Title Tone (barra del titolo nel colore della finestra, con la
+  # decorazione Breeze NG) e NG Edge Light. Si attivano da Impostazioni > Effetti desktop.
   - type: containerfile
     snippets:
       - |
         RUN set -euo pipefail && \
             GLASS_TAG=20261016-6.8.0-support && \
             BBDX_TAG=v2.6.0 && \
+            KWINNG_COMMIT=c652a3d1888dd8311fafcffaac9b6180b90332ae && \
             BUILD_DEPS="cmake ninja-build gcc-c++ git gettext extra-cmake-modules \
                 qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qttools-devel \
                 kwin-devel kdecoration-devel libplasma-devel \
                 kf6-kwindowsystem-devel kf6-knotifications-devel kf6-kio-devel kf6-kcrash-devel \
                 kf6-ki18n-devel kf6-kguiaddons-devel kf6-kglobalaccel-devel kf6-kcmutils-devel \
-                kf6-kconfigwidgets-devel kf6-kconfig-devel kf6-kcoreaddons-devel \
-                libepoxy-devel wayland-devel libdrm-devel" && \
+                kf6-kconfigwidgets-devel kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kservice-devel \
+                libepoxy-devel wayland-devel libdrm-devel vulkan-loader-devel" && \
             NEW="" && for p in $BUILD_DEPS; do rpm -q --quiet "$p" || NEW="$NEW $p"; done && \
             { [ -z "$NEW" ] || dnf5 -y install $NEW; } && \
             git clone --depth 1 --branch "$GLASS_TAG" https://github.com/4v3ngR/kwin-effects-glass /tmp/kwin-glass && \
             git clone --depth 1 --branch "$BBDX_TAG" https://github.com/xarblu/kwin-effects-better-blur-dx /tmp/kwin-bbdx && \
-            for src in /tmp/kwin-glass /tmp/kwin-bbdx; do \
+            git init -q /tmp/kwin-ng && \
+            git -C /tmp/kwin-ng fetch -q --depth 1 https://github.com/Morzilla/kwin-ng "$KWINNG_COMMIT" && \
+            git -C /tmp/kwin-ng checkout -q FETCH_HEAD && \
+            for src in /tmp/kwin-glass /tmp/kwin-bbdx /tmp/kwin-ng; do \
                 cmake -B "$src/build" -S "$src" -G Ninja \
                     -DCMAKE_BUILD_TYPE=Release \
                     -DCMAKE_INSTALL_PREFIX=/usr \
                     -DKDE_INSTALL_USE_QT_SYS_PATHS=ON \
                     -DBUILD_TESTING=OFF && \
                 cmake --build "$src/build" && \
-                cmake --install "$src/build"; \
+                cmake --install "$src/build" || exit 1; \
             done && \
             ls /usr/lib64/qt6/plugins/kwin/effects/plugins/ | grep -i glass && \
             ls /usr/lib64/qt6/plugins/kwin/effects/plugins/ | grep -iE 'better|bbdx' && \
-            rm -rf /tmp/kwin-glass /tmp/kwin-bbdx && \
+            for e in ng_launch ng_titletone ng_edgelight; do \
+                ls /usr/lib64/qt6/plugins/kwin/effects/plugins/ | grep -x "$e.so" || exit 1; \
+            done && \
+            rm -rf /tmp/kwin-glass /tmp/kwin-bbdx /tmp/kwin-ng && \
             { [ -z "$NEW" ] || dnf5 -y remove --noautoremove $NEW; } && \
             dnf5 -y clean all
 
