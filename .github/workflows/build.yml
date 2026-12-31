@@ -39,7 +39,7 @@ jobs:
         if: env.CHANNEL == 'testing' && github.event_name != 'pull_request'
         run: yq -i '.["alt-tags"] = ["testing"]' recipes/recipe-j58.yml
       - name: Build Custom Image
-        uses: blue-build/github-action@v1.11
+        uses: blue-build/github-action@v1.14
         with:
           recipe: recipe-j58.yml
           skip_checkout: true
