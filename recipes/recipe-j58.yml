@@ -146,6 +146,7 @@ modules:
         - cmake
         - coolercontrol
         - coolercontrold
+        - copr-cli # gestione dei COPR da terminale (es. kasull/chaotic-moissanite)
         - cups-pdf
     # ─── D ─────────────────────────────────────────
     #    - darkly => disattivato per ora (COPR commentato)
